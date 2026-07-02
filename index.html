@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kanal-Einsatzplanung</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #c2630f; --blue-light: #e07a1c; --accent: #2faa6a;
+    --bg: #12161c; --white: #1b212b; --border: #2c3543;
+    --text: #e4e8ee; --muted: #8a96a8; --green: #2faa6a; --red: #e0564a; --row-alt: #1f2632;
+  }
+  body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { background: linear-gradient(135deg, #1a1f28 0%, #241b14 100%); color: white; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; height: 64px; box-shadow: 0 2px 12px rgba(0,0,0,0.4); border-bottom: 2px solid var(--blue-light); }
+  header h1 { font-size: 19px; font-weight: 700; letter-spacing: 0.6px; }
+  header .subtitle { font-size: 12px; opacity: 0.6; margin-top: 3px; letter-spacing: 0.3px; }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .logo { width: 38px; height: 38px; background: linear-gradient(135deg, var(--blue-light), var(--blue)); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 3px 10px rgba(224,122,28,0.35); }
+  nav { background: #1c2129; display: flex; padding: 0 28px; gap: 2px; border-bottom: 1px solid var(--border); }
+  nav button { background: none; border: none; color: var(--muted); padding: 12px 18px; cursor: pointer; font-size: 13px; font-weight: 600; border-bottom: 3px solid transparent; transition: all 0.15s; }
+  nav button:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  nav button.active { color: var(--blue-light); border-bottom-color: var(--blue-light); }
+  main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  .card h2 { font-size: 15px; color: var(--blue); margin-bottom: 16px; font-weight: 700; border-bottom: 2px solid var(--accent); padding-bottom: 8px; display: inline-block; }
+  .date-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; background: var(--white); padding: 14px 20px; border-radius: 8px; border: 1px solid var(--border); }
+  .date-row label { font-weight: 700; font-size: 13px; color: var(--blue); }
+  .date-row input[type=date] { border: 1px solid var(--border); border-radius: 5px; padding: 7px 10px; font-size: 13px; cursor: pointer; background: var(--white); color: var(--text); color-scheme: dark; }
+  .quick-row { display: flex; gap: 5px; margin-bottom: 8px; }
+  .qbtn { flex: 1; background: #0f1318; border: 1px solid var(--border); color: var(--muted); border-radius: 5px; padding: 5px 0; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.12s; }
+  .qbtn:hover { border-color: var(--blue-light); color: var(--text); }
+  .qbtn.active { background: var(--green); border-color: var(--green); color: white; }
+  .day-info { background: var(--accent); color: white; padding: 5px 12px; border-radius: 5px; font-size: 12px; font-weight: 700; }
+  .hours-info { background: var(--blue); color: white; padding: 5px 12px; border-radius: 5px; font-size: 12px; font-weight: 700; }
+  .step-label { font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .step-num { background: var(--blue); color: white; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+  .pill-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { border: 2px solid var(--border); background: var(--white); border-radius: 20px; padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.12s; color: var(--text); user-select: none; }
+  .pill:hover { border-color: var(--blue-light); }
+  .pill.active.ma { background: var(--blue); border-color: var(--blue); color: white; }
+  .pill.active.fz { background: var(--green); border-color: var(--green); color: white; }
+  .pill .check { display: none; }
+  .pill.active .check { display: inline; }
+  .tat-blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .tat-block { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #161b23; transition: all 0.12s; }
+  .tat-block.has-hours { border-color: var(--green); background: #132019; }
+  .tat-block-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .tat-block-title { font-size: 13px; font-weight: 700; color: var(--blue); }
+  .tat-block-input-row { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+  .tat-block input[type=number] { width: 70px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px; font-size: 13px; text-align: right; background: var(--bg); color: var(--text); }
+  .summary-bar { display: flex; gap: 16px; flex-wrap: wrap; background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 14px 20px; margin-bottom: 20px; position: sticky; top: 0; z-index: 50; }
+  .summary-item { display: flex; flex-direction: column; gap: 4px; min-width: 130px; }
+  .summary-item .name { font-size: 12px; font-weight: 700; color: var(--blue); }
+  .hours-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; width: 130px; }
+  .hours-bar-fill { height: 100%; background: var(--green); transition: width 0.3s; }
+  .hours-bar-fill.over { background: var(--red); }
+  .hours-val { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .hours-val.ok { color: var(--green); }
+  .hours-val.over { color: var(--red); }
+  .btn { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 700; transition: opacity 0.15s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary { background: var(--blue-light); color: white; }
+  .btn-accent { background: var(--accent); color: white; }
+  .btn-green { background: var(--green); color: white; }
+  .btn-red { background: var(--red); color: white; font-size: 12px; padding: 5px 10px; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-row { display: flex; gap: 10px; margin-top: 16px; align-items: center; }
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: -4px; margin-bottom: 16px; }
+  .filter-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; background: var(--white); padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); }
+  .filter-row label { font-size: 12px; font-weight: 700; color: var(--blue); white-space: nowrap; }
+  .filter-row select { border: 1px solid var(--border); border-radius: 4px; padding: 5px 8px; font-size: 13px; min-width: 140px; background: var(--white); color: var(--text); }
+  .month-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .month-tab { background: var(--white); border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--muted); font-weight: 600; }
+  .month-tab.active { background: var(--blue); color: white; border-color: var(--blue); }
+  .month-tab:hover:not(.active) { background: var(--bg); }
+  .log-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .log-table th { background: var(--blue); color: white; padding: 7px 10px; text-align: left; }
+  .log-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .log-table tr:nth-child(even) td { background: var(--row-alt); }
+  .tag { display: inline-block; background: var(--blue); color: white; border-radius: 3px; padding: 1px 6px; font-size: 10px; margin: 1px; }
+  .tag.v { background: var(--green); }
+  .tbl-scroll { overflow-x: auto; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 16px; text-align: center; }
+  .stat-card .val { font-size: 28px; font-weight: 700; color: var(--blue); }
+  .stat-card .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stats-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .stats-table th { background: var(--blue); color: white; padding: 8px 12px; text-align: left; font-size: 12px; }
+  .stats-table th.num { text-align: right; }
+  .stats-table td { padding: 7px 12px; border-bottom: 1px solid var(--border); }
+  .stats-table td.num { text-align: right; font-weight: 600; font-family: monospace; }
+  .stats-table tr:nth-child(even) td { background: var(--row-alt); }
+  .stats-table tr.total-row td { background: #1e2a3e; font-weight: 700; border-top: 2px solid var(--blue); }
+  .matrix-wrap { overflow-x: auto; }
+  .matrix-table { border-collapse: collapse; font-size: 12px; min-width: 600px; }
+  .matrix-table th { background: var(--blue); color: white; padding: 7px 10px; text-align: center; white-space: nowrap; }
+  .matrix-table th.row-h { text-align: left; min-width: 160px; }
+  .matrix-table td { padding: 6px 10px; border: 1px solid var(--border); text-align: center; }
+  .matrix-table td.row-label { text-align: left; font-weight: 600; background: var(--row-alt); }
+  .matrix-table td.total-col { background: #1e2a3e; font-weight: 700; }
+  .matrix-table tr.total-row td { background: #1e2a3e; font-weight: 700; }
+  .heat-0 { background: var(--white); } .heat-1 { background: #1b3a2a; } .heat-2 { background: #1f5c3c; }
+  .heat-3 { background: #2a8a55; color: white; } .heat-4 { background: #2faa6a; color: #0c1410; }
+  @media (max-width: 768px) {
+    main { padding: 12px; } .stats-grid { grid-template-columns: 1fr 1fr; }
+    header h1 { font-size: 15px; } nav button { padding: 8px 12px; font-size: 12px; }
+    .summary-bar { position: static; }
+  }
+</style>
+</head>
+<body>
+
+<div id="pwGate" style="position:fixed;inset:0;background:#12161c;z-index:9999;display:flex;align-items:center;justify-content:center;">
+  <div style="background:#1b212b;border:1px solid #2c3543;border-radius:10px;padding:36px 32px;text-align:center;max-width:320px;width:90%;box-shadow:0 8px 30px rgba(0,0,0,0.5);">
+    <div style="font-size:32px;margin-bottom:10px;">🔒</div>
+    <div style="font-size:15px;font-weight:700;color:#e4e8ee;margin-bottom:18px;">Kanal-Einsatzplanung</div>
+    <input type="password" id="pwInput" placeholder="Passwort" autofocus
+      style="width:100%;padding:10px 12px;border-radius:6px;border:1px solid #2c3543;background:#12161c;color:#e4e8ee;margin-bottom:12px;font-size:14px;">
+    <button onclick="checkPassword()"
+      style="width:100%;padding:10px;border:none;border-radius:6px;background:#e07a1c;color:white;font-weight:700;font-size:14px;cursor:pointer;">Öffnen</button>
+    <div id="pwError" style="color:#e0564a;font-size:12px;margin-top:10px;display:none;">Falsches Passwort.</div>
+  </div>
+</div>
+
+<header>
+  <div class="header-left">
+    <div class="logo">🚧</div>
+    <div><h1>Kanal-Einsatzplanung</h1><div class="subtitle">Tätigkeiten · Fahrzeuge · Jahresstatistik</div></div>
+  </div>
+  <div style="font-size:12px;opacity:0.7;" id="hdrDate"></div>
+</header>
+
+<nav>
+  <button class="active" onclick="showSection('eingabe')">⚡ Schnelleingabe</button>
+  <button onclick="showSection('uebersicht')">📋 Einträge</button>
+  <button onclick="showSection('statistik')">📊 Jahresstatistik</button>
+  <button onclick="showSection('matrix')">🚛 Fahrzeug-Matrix</button>
+</nav>
+
+<main>
+
+<div id="sec-eingabe" class="section active">
+  <div class="date-row">
+    <label>📅 Datum:</label>
+    <input type="date" id="einDatum" onchange="onDateChange()">
+    <span class="day-info" id="dayName">—</span>
+    <span class="hours-info" id="dayHours">— h</span>
+    <span id="syncStatus" style="font-size:11px;color:var(--muted);margin-left:auto;">Lade…</span>
+  </div>
+
+  <div class="card">
+    <div class="step-label"><span class="step-num">1</span> Team auswählen</div>
+    <div class="hint">Alle Mitarbeiter anklicken, die heute zusammen gearbeitet haben.</div>
+    <div class="pill-grid" id="maPills"></div>
+  </div>
+
+  <div class="card">
+    <div class="step-label"><span class="step-num">2</span> Fahrzeuge auswählen</div>
+    <div class="hint">Diese Fahrzeuge waren beim Team im Einsatz (gilt für alle unten erfassten Tätigkeiten).</div>
+    <div class="pill-grid" id="fzPills"></div>
+  </div>
+
+  <div class="summary-bar" id="summaryBar"></div>
+
+  <div class="card">
+    <div class="step-label"><span class="step-num">3</span> Tätigkeiten &amp; Stunden</div>
+    <div class="hint">Bei jeder Tätigkeit, die heute ausgeführt wurde, die Stunden eintragen — alle markierten Teammitglieder erhalten automatisch diese Stunden.</div>
+    <div class="tat-blocks" id="tatBlocks"></div>
+  </div>
+
+  <div class="card">
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="saveDay()">💾 Tag für gesamtes Team speichern</button>
+      <button class="btn btn-primary btn-sm" onclick="resetForm()">↺ Zurücksetzen</button>
+      <span id="saveMsg" style="font-size:13px;color:var(--green);font-weight:700;"></span>
+    </div>
+  </div>
+
+  <div class="card" id="dayPreviewCard" style="display:none">
+    <h2>Bereits gespeichert an diesem Tag</h2>
+    <div id="dayPreview"></div>
+  </div>
+</div>
+
+<div id="sec-uebersicht" class="section">
+  <div class="card">
+    <h2>Alle Einträge</h2>
+    <div class="filter-row">
+      <label>Monat:</label>
+      <div class="month-tabs" id="monthTabs"></div>
+      <label>Mitarbeiter:</label>
+      <select id="filterMA" onchange="renderLog()"><option value="">Alle</option></select>
+      <label>Fahrzeug:</label>
+      <select id="filterFZ" onchange="renderLog()"><option value="">Alle</option></select>
+    </div>
+    <div class="tbl-scroll">
+    <table class="log-table">
+      <thead><tr><th style="width:90px">Datum</th><th style="width:70px">Tag</th><th>Mitarbeiter</th><th>Tätigkeit</th><th>Fahrzeuge</th><th style="width:70px">Stunden</th><th style="width:70px">Aktion</th></tr></thead>
+      <tbody id="logBody"></tbody>
+    </table>
+    </div>
+    <div id="logEmpty" class="empty-state" style="display:none">Keine Einträge vorhanden.</div>
+  </div>
+</div>
+
+<div id="sec-statistik" class="section">
+  <div class="stats-grid" id="kpiCards"></div>
+  <div class="filter-row">
+    <label>Zeitraum:</label>
+    <select id="statPeriod" onchange="renderStats()">
+      <option value="year">Gesamtes Jahr</option>
+      <option value="q1">Q1 (Jan–Mär)</option><option value="q2">Q2 (Apr–Jun)</option>
+      <option value="q3">Q3 (Jul–Sep)</option><option value="q4">Q4 (Okt–Dez)</option>
+      <option value="month">Einzelner Monat</option>
+    </select>
+    <select id="statMonth" onchange="renderStats()" style="display:none">
+      <option value="0">Januar</option><option value="1">Februar</option><option value="2">März</option>
+      <option value="3">April</option><option value="4">Mai</option><option value="5">Juni</option>
+      <option value="6">Juli</option><option value="7">August</option><option value="8">September</option>
+      <option value="9">Oktober</option><option value="10">November</option><option value="11">Dezember</option>
+    </select>
+    <label>Ansicht:</label>
+    <select id="statView" onchange="renderStats()">
+      <option value="activity">Nach Tätigkeit</option><option value="employee">Nach Mitarbeiter</option><option value="vehicle">Nach Fahrzeug</option>
+    </select>
+    <button class="btn btn-accent btn-sm" onclick="exportCSV()">⬇ CSV Export</button>
+  </div>
+  <div class="card">
+    <h2 id="statTitle">Jahresstatistik</h2>
+    <div class="tbl-scroll"><table class="stats-table" id="statTable"><thead id="statHead"></thead><tbody id="statBody"></tbody></table></div>
+    <div id="statEmpty" class="empty-state" style="display:none">Keine Daten für diesen Zeitraum.</div>
+  </div>
+</div>
+
+<div id="sec-matrix" class="section">
+  <div class="filter-row">
+    <label>Zeitraum:</label>
+    <select id="matPeriod" onchange="renderMatrix()">
+      <option value="year">Gesamtes Jahr</option><option value="q1">Q1</option><option value="q2">Q2</option><option value="q3">Q3</option><option value="q4">Q4</option>
+    </select>
+  </div>
+  <div class="card"><h2>Fahrzeug × Tätigkeit (Stunden)</h2><div class="matrix-wrap" id="matrixWrap"></div></div>
+  <div class="card"><h2>Fahrzeug × Mitarbeiter (Stunden)</h2><div class="matrix-wrap" id="matrixMA"></div></div>
+</div>
+
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/12.12.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.12.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore-compat.js"></script>
+<script>
+const MITARBEITER = ['Stefan Bertelmann','Christian Leyener','Zakir Memic','Thorsten Nitschke','Rainer Wurmbach','Josef Wacker'];
+const FAHRZEUGE = ['EMMA (MAN)','Werner (RE)','Berti','Spüler','Weiße','Horst (Ranger)','Frosch'];
+const TAETIGKEITEN = [
+  { group: 'Kontrolle', subs: ['Haltung','Schächte','RÜ','RÜB','RE'] },
+  { group: 'Reinigung', subs: ['Haltung','Schächte','RÜ','RÜB','RE'] },
+  { group: 'Kläranlage', subs: [] },
+  { group: 'Gruben / Kleinkläranlage', subs: [] },
+  { group: 'Grundstücksentwässerung', subs: [] },
+  { group: 'Ratten', subs: [] },
+  { group: 'Winterdienst', subs: [] },
+  { group: 'Fahrzeug Reparatur', subs: [] },
+  { group: 'Unterweisung/Fortbildung', subs: [] },
+  { group: 'Andere Tätigkeiten', subs: [] },
+];
+const TAGE = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MONATE = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const SK = 'kanalplanung_entries';
+
+let data = [];
+let dataLoaded = false;
+
+// ==================== PASSWORT-GATE ====================
+// Hinweis: Dies ist NUR ein Sichtschutz gegen zufällige Besucher, KEINE echte
+// Zugriffskontrolle. Der Code liegt öffentlich auf GitHub und ist im
+// Seitenquelltext einsehbar. Wer das umgehen will, kann das ohne Aufwand.
+const PW = 'kanal';
+
+function checkPassword() {
+  const val = document.getElementById('pwInput').value;
+  if (val === PW) {
+    sessionStorage.setItem('kanal_auth', '1');
+    document.getElementById('pwGate').style.display = 'none';
+  } else {
+    document.getElementById('pwError').style.display = 'block';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (sessionStorage.getItem('kanal_auth') === '1') {
+    document.getElementById('pwGate').style.display = 'none';
+  }
+  const pwInput = document.getElementById('pwInput');
+  pwInput.addEventListener('keydown', e => { if (e.key === 'Enter') checkPassword(); });
+});
+
+// ==================== FIREBASE / FIRESTORE ====================
+// TODO: Hier deine eigene Firebase-Projektkonfiguration eintragen.
+// Firebase Console -> Projekteinstellungen -> "Meine Apps" -> Web-App -> SDK-Konfiguration
+const firebaseConfig = {
+  apiKey: "DEIN_API_KEY",
+  authDomain: "DEIN_PROJEKT.firebaseapp.com",
+  projectId: "DEIN_PROJEKT_ID",
+  storageBucket: "DEIN_PROJEKT.appspot.com",
+  messagingSenderId: "DEINE_SENDER_ID",
+  appId: "DEINE_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const docRef = db.collection('kanalplanung').doc('entries');
+let firebaseReady = false;
+
+async function ensureAuth() {
+  if (firebaseReady) return;
+  try {
+    await firebase.auth().signInAnonymously();
+    firebaseReady = true;
+  } catch (err) {
+    console.error('Firebase-Auth-Fehler:', err);
+    throw err;
+  }
+}
+
+async function loadData() {
+  try {
+    await ensureAuth();
+    const snap = await docRef.get();
+    data = snap.exists ? (snap.data().entries || []) : [];
+  } catch (err) {
+    console.error('Ladefehler:', err);
+    data = [];
+  }
+  dataLoaded = true;
+}
+
+async function saveData(d) {
+  try {
+    await ensureAuth();
+    await docRef.set({ entries: d, updatedAt: new Date().toISOString() });
+    return true;
+  } catch (err) {
+    console.error('Speicherfehler:', err);
+    return false;
+  }
+}
+
+function dayHours(dateStr) { const d = new Date(dateStr + 'T12:00:00'); return d.getDay() === 5 ? 6 : 8.25; }
+function dayName(dateStr) { const d = new Date(dateStr + 'T12:00:00'); return TAGE[d.getDay()]; }
+function fmtN(h) { return h === 0 ? '—' : h.toFixed(2).replace('.',','); }
+function slug(s) { return s.replace(/[^a-z0-9]/gi,'_'); }
+
+function getPeriodFilter(period, monthVal) {
+  return (dateStr) => {
+    if (!dateStr) return false;
+    const d = new Date(dateStr + 'T12:00:00'); const m = d.getMonth();
+    if (period === 'year') return true;
+    if (period === 'q1') return m < 3;
+    if (period === 'q2') return m >= 3 && m < 6;
+    if (period === 'q3') return m >= 6 && m < 9;
+    if (period === 'q4') return m >= 9;
+    if (period === 'month') return m === parseInt(monthVal);
+    return true;
+  };
+}
+
+let selectedMA = new Set();
+let selectedFZ = new Set();
+
+window.addEventListener('load', async () => {
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('hdrDate').textContent = new Date().toLocaleDateString('de-DE', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  document.getElementById('einDatum').value = today;
+  buildMAPills(); buildFZPills(); buildTatBlocks();
+
+  setSyncStatus('Lade gemeinsame Daten…');
+  await loadData();
+  setSyncStatus('✓ Daten synchron (Firebase)', true);
+
+  onDateChange();
+  populateFilters(); renderLog(); renderStats(); renderMatrix(); buildMonthTabs();
+});
+
+function setSyncStatus(text, ok) {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = ok ? 'var(--green)' : 'var(--muted)';
+}
+
+async function showSection(s) {
+  document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+  document.getElementById('sec-'+s).classList.add('active');
+  event.target.classList.add('active');
+  if (s === 'statistik' || s === 'matrix' || s === 'uebersicht') {
+    setSyncStatus('Aktualisiere…');
+    await loadData();
+    setSyncStatus('✓ Daten synchron (Firebase)', true);
+  }
+  if (s === 'statistik') renderStats();
+  if (s === 'matrix') renderMatrix();
+  if (s === 'uebersicht') { renderLog(); buildMonthTabs(); }
+}
+
+function onDateChange() {
+  const d = document.getElementById('einDatum').value;
+  if (!d) return;
+  document.getElementById('dayName').textContent = dayName(d);
+  document.getElementById('dayHours').textContent = dayHours(d) + ' h';
+  updateSummary();
+  loadDayPreview(d);
+}
+
+function buildMAPills() {
+  document.getElementById('maPills').innerHTML = MITARBEITER.map(m => `
+    <div class="pill ma" id="pill-ma-${slug(m)}" onclick="toggleMA('${m}')"><span class="check">✓ </span>${m}</div>`).join('');
+}
+function toggleMA(m) {
+  if (selectedMA.has(m)) selectedMA.delete(m); else selectedMA.add(m);
+  document.getElementById('pill-ma-'+slug(m)).classList.toggle('active', selectedMA.has(m));
+  updateSummary();
+}
+
+function buildFZPills() {
+  document.getElementById('fzPills').innerHTML = FAHRZEUGE.map(v => `
+    <div class="pill fz" id="pill-fz-${slug(v)}" onclick="toggleFZ('${v}')"><span class="check">✓ </span>${v}</div>`).join('');
+}
+function toggleFZ(v) {
+  if (selectedFZ.has(v)) selectedFZ.delete(v); else selectedFZ.add(v);
+  document.getElementById('pill-fz-'+slug(v)).classList.toggle('active', selectedFZ.has(v));
+}
+
+function buildTatBlocks() {
+  const wrap = document.getElementById('tatBlocks');
+  const quickBtns = (id) => [3, 4, 4.25].map(v => `<button type="button" class="qbtn" onclick="setQuick('${id}', ${v})">${v.toString().replace('.', ',')}h</button>`).join('');
+  let html = '';
+  TAETIGKEITEN.forEach(t => {
+    if (t.subs.length === 0) {
+      const id = slug(t.group);
+      html += `<div class="tat-block" id="tb-${id}">
+        <div class="tat-block-head"><span class="tat-block-title">${t.group}</span></div>
+        <div class="quick-row">${quickBtns(id)}</div>
+        <div class="tat-block-input-row"><span style="font-size:11px;color:var(--muted);">Stunden</span>
+        <input type="number" min="0" max="24" step="0.25" placeholder="0" id="h-${id}" oninput="updateBlockState('${id}'); updateSummary();"></div>
+      </div>`;
+    } else {
+      t.subs.forEach(sub => {
+        const key = t.group + '__' + sub;
+        const id = slug(key);
+        html += `<div class="tat-block" id="tb-${id}">
+          <div class="tat-block-head"><span class="tat-block-title">${t.group} / ${sub}</span></div>
+          <div class="quick-row">${quickBtns(id)}</div>
+          <div class="tat-block-input-row"><span style="font-size:11px;color:var(--muted);">Stunden</span>
+          <input type="number" min="0" max="24" step="0.25" placeholder="0" id="h-${id}" oninput="updateBlockState('${id}'); updateSummary();"></div>
+        </div>`;
+      });
+    }
+  });
+  wrap.innerHTML = html;
+}
+
+function setQuick(id, val) {
+  const inp = document.getElementById('h-'+id);
+  inp.value = (parseFloat(inp.value) || 0) === val ? '' : val;
+  updateBlockState(id);
+  updateSummary();
+}
+
+function updateBlockState(id) {
+  const val = parseFloat(document.getElementById('h-'+id).value) || 0;
+  document.getElementById('tb-'+id).classList.toggle('has-hours', val > 0);
+  document.querySelectorAll('#tb-'+id+' .qbtn').forEach(b => {
+    const bVal = parseFloat(b.textContent.replace('h','').replace(',','.'));
+    b.classList.toggle('active', bVal === val);
+  });
+}
+
+function updateSummary() {
+  const bar = document.getElementById('summaryBar');
+  if (selectedMA.size === 0) {
+    bar.innerHTML = '<div style="font-size:13px;color:var(--muted);">Wähle zuerst das Team aus, um die Stundenübersicht zu sehen.</div>';
+    return;
+  }
+  const d = document.getElementById('einDatum').value;
+  const max = d ? dayHours(d) : 8.25;
+  let totalEntered = 0;
+  document.querySelectorAll('#tatBlocks input[type=number]').forEach(inp => { totalEntered += parseFloat(inp.value) || 0; });
+
+  let html = '';
+  selectedMA.forEach(m => {
+    const pct = Math.min(totalEntered / max * 100, 100);
+    const over = totalEntered > max;
+    html += `<div class="summary-item"><span class="name">${m.split(' ')[0]}</span>
+      <div class="hours-bar"><div class="hours-bar-fill ${over?'over':''}" style="width:${pct}%"></div></div>
+      <span class="hours-val ${over?'over':(totalEntered>0?'ok':'')}">${totalEntered.toFixed(2).replace('.',',')} / ${max} h</span></div>`;
+  });
+  bar.innerHTML = html;
+}
+
+async function saveDay() {
+  const d = document.getElementById('einDatum').value;
+  if (!d) { alert('Bitte Datum wählen.'); return; }
+  if (selectedMA.size === 0) { alert('Bitte mindestens einen Mitarbeiter auswählen.'); return; }
+
+  const vehicles = [...selectedFZ];
+  let addedEntries = 0;
+  const newEntries = [];
+
+  TAETIGKEITEN.forEach(t => {
+    if (t.subs.length === 0) {
+      const inp = document.getElementById('h-'+slug(t.group));
+      const h = parseFloat(inp.value) || 0;
+      if (h > 0) selectedMA.forEach(ma => { newEntries.push({ date: d, ma, tat: t.group, sub: '', vehicles, hours: h }); addedEntries++; });
+    } else {
+      t.subs.forEach(sub => {
+        const key = slug(t.group + '__' + sub);
+        const inp = document.getElementById('h-'+key);
+        const h = parseFloat(inp.value) || 0;
+        if (h > 0) selectedMA.forEach(ma => { newEntries.push({ date: d, ma, tat: t.group, sub, vehicles, hours: h }); addedEntries++; });
+      });
+    }
+  });
+
+  if (addedEntries === 0) { alert('Bitte mindestens eine Tätigkeit mit Stunden erfassen.'); return; }
+
+  const msg = document.getElementById('saveMsg');
+  msg.style.color = 'var(--muted)';
+  msg.textContent = 'Speichere…';
+
+  // Vor dem Schreiben aktuellsten Stand laden, damit parallele Eingaben anderer Kollegen nicht überschrieben werden
+  await loadData();
+  data = data.concat(newEntries);
+
+  const ok = await saveData(data);
+  if (!ok) {
+    msg.style.color = 'var(--red)';
+    msg.textContent = '✗ Speichern fehlgeschlagen. Bitte erneut versuchen.';
+    return;
+  }
+
+  msg.style.color = 'var(--green)';
+  msg.textContent = `✓ ${addedEntries} Einträge für ${selectedMA.size} Mitarbeiter gespeichert!`;
+  setTimeout(() => { msg.textContent = ''; }, 4000);
+
+  resetForm();
+  loadDayPreview(d);
+  renderStats();
+}
+
+function resetForm() {
+  selectedMA.clear(); selectedFZ.clear();
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('#tatBlocks input[type=number]').forEach(inp => { inp.value = ''; });
+  document.querySelectorAll('.tat-block').forEach(b => b.classList.remove('has-hours'));
+  document.querySelectorAll('.qbtn').forEach(b => b.classList.remove('active'));
+  updateSummary();
+}
+
+function loadDayPreview(d) {
+  const entries = data.filter(e => e.date === d);
+  const card = document.getElementById('dayPreviewCard');
+  const prev = document.getElementById('dayPreview');
+  if (entries.length === 0) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  let html = '<table class="log-table"><thead><tr><th>Mitarbeiter</th><th>Tätigkeit</th><th>Fahrzeuge</th><th>Stunden</th><th></th></tr></thead><tbody>';
+  entries.forEach(e => {
+    const idx = data.indexOf(e);
+    html += `<tr><td><b>${e.ma}</b></td><td>${e.tat}${e.sub?' / '+e.sub:''}</td>
+    <td>${(e.vehicles||[]).map(v=>`<span class="tag v">${v}</span>`).join('')}</td>
+    <td><b>${fmtN(e.hours)}</b></td>
+    <td><button class="btn btn-red btn-sm" onclick="deleteEntry(${idx})">✕</button></td></tr>`;
+  });
+  html += '</tbody></table>';
+  prev.innerHTML = html;
+}
+
+async function deleteEntry(idx) {
+  if (!confirm('Eintrag löschen?')) return;
+  await loadData();
+  data.splice(idx, 1);
+  await saveData(data);
+  const d = document.getElementById('einDatum').value;
+  loadDayPreview(d); renderLog(); renderStats(); renderMatrix(); buildMonthTabs();
+}
+
+function populateFilters() {
+  const maS = document.getElementById('filterMA'); const fzS = document.getElementById('filterFZ');
+  MITARBEITER.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = m; maS.appendChild(o); });
+  FAHRZEUGE.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; fzS.appendChild(o); });
+}
+
+function buildMonthTabs() {
+  const tabs = document.getElementById('monthTabs');
+  tabs.innerHTML = '<div class="month-tab active" data-m="" onclick="setMonth(this, \'\')">Alle</div>';
+  const months = [...new Set(data.map(e => e.date?.slice(0,7)))].sort();
+  months.forEach(m => {
+    const [y,mo] = m.split('-');
+    tabs.innerHTML += `<div class="month-tab" data-m="${m}" onclick="setMonth(this,'${m}')">${MONATE[parseInt(mo)-1]} ${y}</div>`;
+  });
+}
+let logMonthFilter = '';
+function setMonth(el, m) {
+  document.querySelectorAll('.month-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active'); logMonthFilter = m; renderLog();
+}
+
+function renderLog() {
+  const ma = document.getElementById('filterMA').value;
+  const fz = document.getElementById('filterFZ').value;
+  const tbody = document.getElementById('logBody'); const empty = document.getElementById('logEmpty');
+  let entries = [...data].sort((a,b) => b.date.localeCompare(a.date));
+  if (logMonthFilter) entries = entries.filter(e => e.date?.startsWith(logMonthFilter));
+  if (ma) entries = entries.filter(e => e.ma === ma);
+  if (fz) entries = entries.filter(e => (e.vehicles||[]).includes(fz));
+  if (entries.length === 0) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = entries.map(e => {
+    const idx = data.indexOf(e);
+    return `<tr><td>${e.date}</td><td>${dayName(e.date)}</td><td><b>${e.ma}</b></td><td>${e.tat}${e.sub?' / '+e.sub:''}</td>
+      <td>${(e.vehicles||[]).map(v=>`<span class="tag v">${v}</span>`).join('') || '—'}</td>
+      <td><b>${fmtN(e.hours)}</b></td><td><button class="btn btn-red btn-sm" onclick="deleteEntry(${idx});renderLog();">✕</button></td></tr>`;
+  }).join('');
+}
+
+function renderStats() {
+  const period = document.getElementById('statPeriod').value;
+  const monthEl = document.getElementById('statMonth');
+  monthEl.style.display = period === 'month' ? 'block' : 'none';
+  const monthVal = parseInt(monthEl.value);
+  const view = document.getElementById('statView').value;
+  const filter = getPeriodFilter(period, monthVal);
+  const filtered = data.filter(e => filter(e.date));
+
+  const totalH = filtered.reduce((s,e) => s + (e.hours||0), 0);
+  const days = [...new Set(filtered.map(e => e.date))].length;
+  document.getElementById('kpiCards').innerHTML = `
+    <div class="stat-card"><div class="val">${totalH.toFixed(1).replace('.',',')}</div><div class="lbl">Gesamtstunden</div></div>
+    <div class="stat-card"><div class="val">${days}</div><div class="lbl">Arbeitstage</div></div>
+    <div class="stat-card"><div class="val">${filtered.length}</div><div class="lbl">Einträge</div></div>
+    <div class="stat-card"><div class="val">${days>0?(totalH/days).toFixed(1).replace('.',','):0}</div><div class="lbl">Ø Stunden/Tag</div></div>`;
+
+  const thead = document.getElementById('statHead'); const tbody = document.getElementById('statBody'); const empty = document.getElementById('statEmpty');
+  if (filtered.length === 0) { thead.innerHTML = ''; tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  if (view === 'activity') {
+    const rows = {};
+    filtered.forEach(e => {
+      const key = e.tat + (e.sub ? ' / ' + e.sub : '');
+      if (!rows[key]) rows[key] = { group: e.tat, sub: e.sub || '', byMA: {} };
+      rows[key].byMA[e.ma] = (rows[key].byMA[e.ma]||0) + (e.hours||0);
+    });
+    thead.innerHTML = `<tr><th>Tätigkeit</th><th>Unterkategorie</th>${MITARBEITER.map(m=>`<th class="num">${m.split(' ')[0]}</th>`).join('')}<th class="num">Gesamt</th></tr>`;
+    const grouped = {};
+    Object.entries(rows).forEach(([k,v]) => { if (!grouped[v.group]) grouped[v.group] = []; grouped[v.group].push({key:k, ...v}); });
+    let html = ''; let grandTotal = 0; const maTotals = {}; MITARBEITER.forEach(m => maTotals[m] = 0);
+    TAETIGKEITEN.forEach(t => {
+      const items = grouped[t.group]; if (!items) return;
+      items.forEach(row => {
+        let rowTotal = 0;
+        const cells = MITARBEITER.map(m => { const h = row.byMA[m] || 0; rowTotal += h; maTotals[m] += h; return `<td class="num">${h > 0 ? fmtN(h) : ''}</td>`; }).join('');
+        grandTotal += rowTotal;
+        html += `<tr><td>${row.group}</td><td>${row.sub || '—'}</td>${cells}<td class="num"><b>${fmtN(rowTotal)}</b></td></tr>`;
+      });
+    });
+    html += `<tr class="total-row"><td colspan="2"><b>GESAMT</b></td>${MITARBEITER.map(m=>`<td class="num"><b>${fmtN(maTotals[m])}</b></td>`).join('')}<td class="num"><b>${fmtN(grandTotal)}</b></td></tr>`;
+    tbody.innerHTML = html;
+  } else if (view === 'employee') {
+    const rows = {};
+    filtered.forEach(e => { if (!rows[e.ma]) rows[e.ma] = {}; const k = e.tat + (e.sub ? ' / '+e.sub : ''); rows[e.ma][k] = (rows[e.ma][k] || 0) + (e.hours||0); });
+    thead.innerHTML = `<tr><th>Mitarbeiter</th><th>Tätigkeit</th><th class="num">Stunden</th></tr>`;
+    let html = '';
+    MITARBEITER.forEach(ma => {
+      if (!rows[ma]) return;
+      const entries2 = Object.entries(rows[ma]).sort((a,b) => b[1]-a[1]);
+      const total = entries2.reduce((s,[,h]) => s+h, 0);
+      entries2.forEach(([k,h], i) => { html += `<tr><td>${i===0?`<b>${ma}</b>`:''}</td><td>${k}</td><td class="num">${fmtN(h)}</td></tr>`; });
+      html += `<tr class="total-row"><td><b>${ma}</b></td><td>Gesamt</td><td class="num"><b>${fmtN(total)}</b></td></tr>`;
+    });
+    tbody.innerHTML = html;
+  } else if (view === 'vehicle') {
+    const rows = {};
+    filtered.forEach(e => { (e.vehicles||[]).forEach(v => { const k = e.tat + (e.sub?' / '+e.sub:''); if (!rows[v]) rows[v] = {}; rows[v][k] = (rows[v][k]||0) + (e.hours||0); }); });
+    thead.innerHTML = `<tr><th>Fahrzeug</th><th>Tätigkeit</th><th class="num">Stunden</th></tr>`;
+    let html = '';
+    FAHRZEUGE.forEach(v => {
+      if (!rows[v]) return;
+      const entries2 = Object.entries(rows[v]).sort((a,b) => b[1]-a[1]);
+      const total = entries2.reduce((s,[,h]) => s+h, 0);
+      entries2.forEach(([k,h], i) => { html += `<tr><td>${i===0?`<b>${v}</b>`:''}</td><td>${k}</td><td class="num">${fmtN(h)}</td></tr>`; });
+      html += `<tr class="total-row"><td><b>${v}</b></td><td>Gesamt</td><td class="num"><b>${fmtN(total)}</b></td></tr>`;
+    });
+    if (!html) html = `<tr><td colspan="3" class="empty-state">Keine Fahrzeugdaten.</td></tr>`;
+    tbody.innerHTML = html;
+  }
+}
+
+function renderMatrix() {
+  const period = document.getElementById('matPeriod').value;
+  const filter = getPeriodFilter(period, 0);
+  const filtered = data.filter(e => filter(e.date));
+  const mat = {}; const allTats = [];
+  TAETIGKEITEN.forEach(t => { if (t.subs.length > 0) t.subs.forEach(s => allTats.push(t.group+' / '+s)); else allTats.push(t.group); });
+  FAHRZEUGE.forEach(v => { mat[v] = {}; allTats.forEach(t => mat[v][t] = 0); });
+  filtered.forEach(e => { const k = e.tat + (e.sub?' / '+e.sub:''); (e.vehicles||[]).forEach(v => { if (!mat[v]) mat[v] = {}; mat[v][k] = (mat[v][k]||0) + (e.hours||0); }); });
+  let maxVal = 0; FAHRZEUGE.forEach(v => allTats.forEach(t => { if (mat[v][t] > maxVal) maxVal = mat[v][t]; }));
+  function heatClass(h) { if (!h || h === 0) return 'heat-0'; const pct = h / maxVal; if (pct < 0.1) return 'heat-1'; if (pct < 0.3) return 'heat-2'; if (pct < 0.6) return 'heat-3'; return 'heat-4'; }
+  const activeTats = allTats.filter(t => FAHRZEUGE.some(v => mat[v][t] > 0));
+  let html = `<table class="matrix-table"><thead><tr><th class="row-h">Fahrzeug</th>${activeTats.map(t=>`<th title="${t}">${t.length>20?t.slice(0,18)+'…':t}</th>`).join('')}<th>Gesamt</th></tr></thead><tbody>`;
+  const colTotals = {}; activeTats.forEach(t => colTotals[t] = 0); let grandTotal = 0;
+  FAHRZEUGE.forEach(v => {
+    const rowTotal = activeTats.reduce((s,t) => s + (mat[v][t]||0), 0); if (rowTotal === 0) return; grandTotal += rowTotal;
+    html += `<tr><td class="row-label">${v}</td>`;
+    activeTats.forEach(t => { const h = mat[v][t] || 0; colTotals[t] = (colTotals[t]||0) + h; html += `<td class="${heatClass(h)}">${h > 0 ? fmtN(h) : ''}</td>`; });
+    html += `<td class="total-col">${fmtN(rowTotal)}</td></tr>`;
+  });
+  html += `<tr class="total-row"><td>Gesamt</td>${activeTats.map(t=>`<td>${fmtN(colTotals[t]||0)}</td>`).join('')}<td>${fmtN(grandTotal)}</td></tr></tbody></table>`;
+  document.getElementById('matrixWrap').innerHTML = activeTats.length ? html : '<div class="empty-state">Keine Daten.</div>';
+
+  const mat2 = {}; FAHRZEUGE.forEach(v => { mat2[v] = {}; MITARBEITER.forEach(m => mat2[v][m] = 0); });
+  filtered.forEach(e => { (e.vehicles||[]).forEach(v => { if (!mat2[v]) mat2[v] = {}; mat2[v][e.ma] = (mat2[v][e.ma]||0) + (e.hours||0); }); });
+  let maxVal2 = 0; FAHRZEUGE.forEach(v => MITARBEITER.forEach(m => { if (mat2[v][m] > maxVal2) maxVal2 = mat2[v][m]; }));
+  function hc2(h) { if (!h || h === 0) return 'heat-0'; const p = h / maxVal2; if (p < 0.1) return 'heat-1'; if (p < 0.3) return 'heat-2'; if (p < 0.6) return 'heat-3'; return 'heat-4'; }
+  let html2 = `<table class="matrix-table"><thead><tr><th class="row-h">Fahrzeug</th>${MITARBEITER.map(m=>`<th>${m.split(' ')[0]}</th>`).join('')}<th>Gesamt</th></tr></thead><tbody>`;
+  const colT2 = {}; MITARBEITER.forEach(m => colT2[m] = 0); let gt2 = 0;
+  FAHRZEUGE.forEach(v => {
+    const rt = MITARBEITER.reduce((s,m) => s + (mat2[v][m]||0), 0); if (rt === 0) return; gt2 += rt;
+    html2 += `<tr><td class="row-label">${v}</td>`;
+    MITARBEITER.forEach(m => { const h = mat2[v][m]||0; colT2[m] = (colT2[m]||0) + h; html2 += `<td class="${hc2(h)}">${h > 0 ? fmtN(h) : ''}</td>`; });
+    html2 += `<td class="total-col">${fmtN(rt)}</td></tr>`;
+  });
+  html2 += `<tr class="total-row"><td>Gesamt</td>${MITARBEITER.map(m=>`<td>${fmtN(colT2[m]||0)}</td>`).join('')}<td>${fmtN(gt2)}</td></tr></tbody></table>`;
+  document.getElementById('matrixMA').innerHTML = html2;
+}
+
+function exportCSV() {
+  const period = document.getElementById('statPeriod').value;
+  const monthVal = parseInt(document.getElementById('statMonth').value);
+  const filter = getPeriodFilter(period, monthVal);
+  const filtered = data.filter(e => filter(e.date));
+  let csv = 'Datum;Tag;Mitarbeiter;Tätigkeit;Unterkategorie;Fahrzeuge;Stunden\n';
+  filtered.sort((a,b) => a.date.localeCompare(b.date)).forEach(e => {
+    csv += `${e.date};${dayName(e.date)};${e.ma};${e.tat};${e.sub||''};${(e.vehicles||[]).join('|')};${e.hours}\n`;
+  });
+  const blob = new Blob(['\uFEFF'+csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'Kanalplanung_Export.csv'; a.click();
+}
+</script>
+</body>
+</html>
