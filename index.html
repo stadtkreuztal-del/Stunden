@@ -44,7 +44,11 @@
   .pill.active.fz { background: var(--green); border-color: var(--green); color: white; }
   .pill .check { display: none; }
   .pill.active .check { display: inline; }
-  .tat-blocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .tat-blocks { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 10px; }
+  @media (max-width: 900px) {
+    .tat-blocks { grid-template-columns: 1fr; }
+    .tat-block { grid-column: auto !important; grid-row: auto !important; }
+  }
   .tat-block { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #161b23; transition: all 0.12s; }
   .tat-block.has-hours { border-color: var(--green); background: #132019; }
   .tat-block-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
@@ -440,29 +444,39 @@ function toggleFZ(v) {
 function buildTatBlocks() {
   const wrap = document.getElementById('tatBlocks');
   const quickBtns = (id) => [3, 4, 4.25].map(v => `<button type="button" class="qbtn" onclick="setQuick('${id}', ${v})">${v.toString().replace('.', ',')}h</button>`).join('');
+  const blockHTML = (title, id, col, row) => `<div class="tat-block" id="tb-${id}" style="grid-column:${col};grid-row:${row};">
+    <div class="tat-block-head"><span class="tat-block-title">${title}</span></div>
+    <div class="quick-row">${quickBtns(id)}</div>
+    <div class="tat-block-input-row"><span style="font-size:11px;color:var(--muted);">Stunden</span>
+    <input type="number" min="0" max="24" step="0.25" placeholder="0" id="h-${id}" oninput="updateBlockState('${id}'); updateSummary();"></div>
+  </div>`;
+
+  // Spalte 1: Kontrolle, Spalte 2: Reinigung (Unterkategorien zeilenweise nebeneinander ausgerichtet)
+  const kontrolle = TAETIGKEITEN.find(t => t.group === 'Kontrolle');
+  const reinigung = TAETIGKEITEN.find(t => t.group === 'Reinigung');
+  // Spalte 3: Ratten, Gruben/Kleinkläranlage, Grundstücksentwässerung, Kläranlage
+  const col3Groups = ['Ratten', 'Gruben / Kleinkläranlage', 'Grundstücksentwässerung', 'Kläranlage'];
+  // Spalte 4: der Rest
+  const col4Groups = TAETIGKEITEN.map(t => t.group).filter(g => !['Kontrolle', 'Reinigung', ...col3Groups].includes(g));
+
   let html = '';
-  TAETIGKEITEN.forEach(t => {
-    if (t.subs.length === 0) {
-      const id = slug(t.group);
-      html += `<div class="tat-block" id="tb-${id}">
-        <div class="tat-block-head"><span class="tat-block-title">${t.group}</span></div>
-        <div class="quick-row">${quickBtns(id)}</div>
-        <div class="tat-block-input-row"><span style="font-size:11px;color:var(--muted);">Stunden</span>
-        <input type="number" min="0" max="24" step="0.25" placeholder="0" id="h-${id}" oninput="updateBlockState('${id}'); updateSummary();"></div>
-      </div>`;
-    } else {
-      t.subs.forEach(sub => {
-        const key = t.group + '__' + sub;
-        const id = slug(key);
-        html += `<div class="tat-block" id="tb-${id}">
-          <div class="tat-block-head"><span class="tat-block-title">${t.group} / ${sub}</span></div>
-          <div class="quick-row">${quickBtns(id)}</div>
-          <div class="tat-block-input-row"><span style="font-size:11px;color:var(--muted);">Stunden</span>
-          <input type="number" min="0" max="24" step="0.25" placeholder="0" id="h-${id}" oninput="updateBlockState('${id}'); updateSummary();"></div>
-        </div>`;
-      });
-    }
+  kontrolle.subs.forEach((sub, i) => {
+    const id = slug(kontrolle.group + '__' + sub);
+    html += blockHTML(`${kontrolle.group} / ${sub}`, id, 1, i + 1);
   });
+  reinigung.subs.forEach((sub, i) => {
+    const id = slug(reinigung.group + '__' + sub);
+    html += blockHTML(`${reinigung.group} / ${sub}`, id, 2, i + 1);
+  });
+  col3Groups.forEach((g, i) => {
+    const id = slug(g);
+    html += blockHTML(g, id, 3, i + 1);
+  });
+  col4Groups.forEach((g, i) => {
+    const id = slug(g);
+    html += blockHTML(g, id, 4, i + 1);
+  });
+
   wrap.innerHTML = html;
 }
 
